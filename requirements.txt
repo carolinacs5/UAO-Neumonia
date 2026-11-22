@@ -1,3 +1,5 @@
+# Dependencias completas de la aplicación original (GUI + inferencia real).
+# Para solo ejecutar pruebas/CLI: usa requirements-dev.txt (make install).
 pyautogui
 pillow
 tkcap

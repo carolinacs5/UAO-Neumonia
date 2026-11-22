@@ -127,3 +127,10 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Entornos adicionales y artefactos generados por la herramienta
+.venv-linux/
+historial.csv
+Reporte*.pdf
+Reporte*.jpg
+
