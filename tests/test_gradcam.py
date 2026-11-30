@@ -7,8 +7,8 @@ import sys
 import numpy as np
 import pytest
 
-from neumonia import gradcam
-from neumonia.errors import DependencyMissingError, InvalidImageError
+from src import grad_cam as gradcam
+from src.errors import DependencyMissingError, InvalidImageError
 
 
 def test_heatmap_from_arrays_normalizes_to_one() -> None:
@@ -98,3 +98,15 @@ def test_compute_real_gradcam_with_tiny_keras_model() -> None:
     heatmap = gradcam.compute_real_gradcam(model, batch)
     assert heatmap.shape == (14, 14)
     assert 0.0 <= float(heatmap.min()) and float(heatmap.max()) <= 1.0
+
+
+def test_overlay_heatmap_hot_zone_is_red_in_rgb() -> None:
+    # Arrange: imagen negra y un punto de máxima activación en el centro
+    image = np.zeros((40, 40, 3), dtype=np.uint8)
+    heat = np.zeros((40, 40), dtype=np.float32)
+    heat[18:22, 18:22] = 1.0
+    # Act
+    result = gradcam.overlay_heatmap(image, heat, transparency=1.0)
+    # Assert: JET en RGB -> activación máxima es rojo (R > B)
+    center = result[20, 20]
+    assert center[0] > center[2]

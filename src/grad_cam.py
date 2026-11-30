@@ -10,7 +10,7 @@ import numpy as np
 
 from . import config
 from .errors import InvalidImageError, PredictionError
-from .preprocessing import as_array, normalize_to_uint8, resize_nearest
+from .preprocess_img import as_array, normalize_to_uint8
 
 
 def heatmap_from_arrays(conv_output: object, pooled_grads: object) -> np.ndarray:
@@ -76,6 +76,19 @@ def colorize_heatmap(heatmap: object, *, use_cv2: bool = True) -> np.ndarray:
     return _jet_colors(clipped)
 
 
+def _resize_bilinear(heatmap: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Reescala un mapa 2D a ``(alto, ancho)`` con interpolación bilineal suave."""
+    from PIL import Image
+
+    values = np.asarray(heatmap, dtype=np.float32)
+    if values.ndim != 2:
+        raise InvalidImageError("El mapa de calor debe ser 2D")
+    if values.shape == (height, width):
+        return values
+    resized = Image.fromarray(values, mode="F").resize((width, height), Image.BILINEAR)
+    return np.asarray(resized, dtype=np.float32)
+
+
 def overlay_heatmap(
     image: object,
     heatmap: object,
@@ -83,7 +96,11 @@ def overlay_heatmap(
     transparency: float | None = None,
     use_cv2: bool = False,
 ) -> np.ndarray:
-    """Superpone el mapa de calor y devuelve una imagen RGB ``uint8``."""
+    """Superpone el mapa de calor y devuelve una imagen RGB ``uint8``.
+
+    La opacidad depende de la activación: las zonas que más influyeron se ven
+    con color intenso y el resto deja ver la radiografía original.
+    """
     source = normalize_to_uint8(image)
     if source.ndim not in (2, 3):
         raise InvalidImageError("La imagen base debe ser 2D o 3D")
@@ -96,9 +113,10 @@ def overlay_heatmap(
     alpha = config.heatmap_transparency() if transparency is None else transparency
     if not 0.0 <= alpha <= 1.0:
         raise InvalidImageError("La transparencia debe estar entre 0 y 1")
-    resized = resize_nearest(heatmap, (source.shape[1], source.shape[0]))
-    colors = colorize_heatmap(resized, use_cv2=use_cv2).astype(np.float32)
-    blended = colors * alpha + source.astype(np.float32) * (1.0 - alpha)
+    smooth = np.clip(_resize_bilinear(as_array(heatmap, "heatmap"), source.shape[1], source.shape[0]), 0.0, 1.0)
+    colors_rgb = colorize_heatmap(smooth, use_cv2=use_cv2)[:, :, ::-1].astype(np.float32)
+    weight = (smooth * alpha)[:, :, None]
+    blended = colors_rgb * weight + source.astype(np.float32) * (1.0 - weight)
     return np.uint8(np.clip(blended, 0, 255))
 
 
@@ -141,7 +159,7 @@ def generate_heatmap(
     if model is not None and getattr(model, "is_demo", False):
         return overlay_heatmap(array, demo_heatmap(array), use_cv2=use_cv2)
     if batch is None:
-        from .preprocessing import preprocess
+        from .preprocess_img import preprocess
 
         batch = preprocess(array, use_cv2=use_cv2)
     heatmap = compute_real_gradcam(model, batch)

@@ -10,8 +10,8 @@ dependencies = [
     "tensorflow>=2.16",
     "opencv-python-headless>=4.10",
     "pydicom>=2.4",
-    "img2pdf>=0.5",
-    "streamlit>=1.40",
+    "reportlab>=4.0",
+    "streamlit>=1.50",
 ]
 
 [dependency-groups]
@@ -24,15 +24,15 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-extend-exclude = ["detector_neumonia.py"]
+extend-exclude = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "."]
+pythonpath = ["."]
 addopts = "-ra --strict-markers"
 
 [tool.coverage.run]
-source = ["src/neumonia"]
+source = ["src"]
 branch = true
 
 [tool.coverage.report]

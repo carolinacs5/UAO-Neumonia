@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from neumonia.errors import ModelUnavailableError
-from neumonia.service import Prediction, analyze, format_prediction
+from src.errors import ModelUnavailableError
+from src.integrator import Prediction, analyze, format_prediction
 
 
 def test_prediction_as_dict_contains_metadata() -> None:
