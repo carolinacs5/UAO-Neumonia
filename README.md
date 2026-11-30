@@ -53,6 +53,8 @@ flowchart LR
     INT --> LOAD["load_model.py<br/>Cargar el .h5 una sola vez"]
     INT --> CAM["grad_cam.py<br/>Mapa de calor"]
     INT --> REP["report.py<br/>Informe PDF"]
+    INT --> CLI["clinical.py<br/>Comentario médico"]
+    INT --> PAT["patients.py<br/>Base de pacientes"]
     LOAD -.-> CFG["config.py / errors.py"]
 ```
 
@@ -65,6 +67,8 @@ flowchart LR
 | `src/integrator.py` | Orquestar preprocesar → predecir → explicar → informar |
 | `src/ui.py` | Mostrar: datos, carga de imagen, resultado, PDF |
 | `src/report.py` | Construir el informe PDF (apoyo del integrador) |
+| `src/clinical.py` | Comentario médico de apoyo según el hallazgo, la confianza y la edad |
+| `src/patients.py` | Base de pacientes en CSV (`data/pacientes.csv`): buscar y guardar |
 | `src/config.py`, `src/errors.py` | Constantes/variables de entorno y errores de dominio |
 
 **Regla de dependencia:** `ui.py` solo importa `integrator`; nunca TensorFlow ni `load_model`
@@ -79,10 +83,22 @@ flowchart LR
 | `NEUMONIA_CONV_LAYER` | Capa para Grad-CAM | `conv10_thisone` |
 | `NEUMONIA_HEATMAP_TRANSPARENCY` | Intensidad del mapa de calor (0–1) | `0.6` |
 
+## Base de pacientes
+
+`data/pacientes.csv` (columnas: documento, nombre, edad, sexo, observaciones) contiene **12 pacientes
+ficticios** de ejemplo. En la interfaz, el buscador acepta nombre o documento y llena los demás
+campos; el botón *Guardar paciente* crea o actualiza (por documento) un registro. Ruta configurable
+con `NEUMONIA_PATIENTS_PATH`. **No suba datos reales de pacientes a Git.**
+
+## Colores y tipografías
+
+Se definen en un solo lugar: `PALETTE` y `FONTS` en `src/config.py` (interfaz e informe PDF), más
+`.streamlit/config.toml` para el tema base de Streamlit.
+
 ## Privacidad
 
-La app no guarda datos del paciente en disco ni los envía a la red: el PDF se genera en memoria
-y se descarga desde el navegador.
+La app no envía datos a la red. El informe PDF se genera en memoria y se descarga desde el
+navegador; solo se escribe en disco la base de pacientes cuando se pulsa *Guardar paciente*.
 
 ## Créditos
 

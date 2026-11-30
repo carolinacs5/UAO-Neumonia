@@ -38,3 +38,6 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 precision = 2
+
+[tool.ruff.lint.per-file-ignores]
+"src/clinical.py" = ["ISC004"]

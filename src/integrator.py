@@ -16,9 +16,11 @@ import numpy as np
 from PIL import Image
 
 from . import config
+from .clinical import ClinicalComment, build_comment
 from .errors import NeumoniaError
 from .grad_cam import demo_heatmap, generate_heatmap
 from .load_model import classify_probabilities, load_model, predict_probabilities
+from .patients import Patient, find_by_label, load_patients, save_patient
 from .preprocess_img import preprocess
 from .read_img import read_image, supported_extensions
 from .report import build_pdf_report
@@ -26,14 +28,21 @@ from .report import build_pdf_report
 __all__ = [
     "AI_DISCLAIMER",
     "AnalysisResult",
+    "ClinicalComment",
     "ModelStatus",
     "NeumoniaError",
+    "Patient",
     "Prediction",
     "analyze",
     "analyze_upload",
     "build_report_pdf",
+    "clinical_comment",
     "display_label",
+    "find_patient",
+    "list_patients",
     "model_status",
+    "save_patient",
+    "ui_theme",
     "upload_extensions",
 ]
 
@@ -91,6 +100,33 @@ class ModelStatus:
     available: bool
     demo: bool
     path: str
+
+
+def ui_theme() -> dict[str, str]:
+    """Paleta y fuentes de la interfaz (definidas en ``config.py``)."""
+    return {**config.PALETTE, **{f"font_{k}": v for k, v in config.FONTS.items()}}
+
+
+def list_patients() -> list[Patient]:
+    """Pacientes de la base, ordenados por nombre."""
+    return load_patients()
+
+
+def find_patient(label: str) -> Patient | None:
+    """Busca un paciente por su etiqueta ``Nombre — documento``."""
+    return find_by_label(label)
+
+
+def clinical_comment(result: AnalysisResult, patient: dict[str, str] | None = None) -> ClinicalComment:
+    """Comentario médico de apoyo según el hallazgo (y la edad, si se conoce)."""
+    prediction = result.prediction
+    return build_comment(
+        prediction.label,
+        prediction.probability,
+        prediction.probabilities,
+        demo=prediction.demo,
+        patient=patient,
+    )
 
 
 def upload_extensions() -> list[str]:
@@ -162,6 +198,7 @@ def analyze_upload(filename: str, data: bytes, *, force_demo: bool | None = None
 def build_report_pdf(patient: dict[str, str], result: AnalysisResult) -> bytes:
     """Genera el informe PDF (bytes) con datos del paciente, resultado y aviso de IA."""
     prediction = result.prediction
+    comment = clinical_comment(result, patient)
     return build_pdf_report(
         patient=patient,
         label=display_label(prediction.label),
@@ -174,4 +211,11 @@ def build_report_pdf(patient: dict[str, str], result: AnalysisResult) -> bytes:
         filename=result.filename,
         analyzed_at=result.analyzed_at,
         disclaimer=AI_DISCLAIMER,
+        comment={
+            "headline": comment.headline,
+            "interpretation": comment.interpretation,
+            "recommendations": list(comment.recommendations),
+            "alerts": list(comment.alerts),
+        },
+        palette=config.PALETTE,
     )

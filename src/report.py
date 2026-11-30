@@ -112,6 +112,8 @@ def build_pdf_report(
     filename: str,
     analyzed_at: datetime,
     disclaimer: str,
+    comment: dict | None = None,
+    palette: dict[str, str] | None = None,
 ) -> bytes:
     """Construye el informe PDF (A4) y lo devuelve como bytes."""
     try:
@@ -124,6 +126,7 @@ def build_pdf_report(
             Image as RLImage,
         )
         from reportlab.platypus import (
+            KeepTogether,
             Paragraph,
             SimpleDocTemplate,
             Spacer,
@@ -133,11 +136,13 @@ def build_pdf_report(
     except ImportError as exc:
         raise DependencyMissingError("reportlab", "generación de PDF") from exc
 
+    colors_map = {**config.PALETTE, **(palette or {})}
+    primary = colors.HexColor(colors_map["primary_dark"])
     styles = getSampleStyleSheet()
     body = ParagraphStyle("body", parent=styles["BodyText"], fontSize=10, leading=14)
     small = ParagraphStyle("small", parent=body, fontSize=8, textColor=colors.HexColor("#555555"))
-    h1 = ParagraphStyle("h1", parent=styles["Title"], fontSize=17, textColor=colors.HexColor("#0b5563"))
-    h2 = ParagraphStyle("h2", parent=styles["Heading3"], textColor=colors.HexColor("#0b5563"))
+    h1 = ParagraphStyle("h1", parent=styles["Title"], fontSize=17, textColor=primary)
+    h2 = ParagraphStyle("h2", parent=styles["Heading3"], textColor=primary)
     warn = ParagraphStyle(
         "warn", parent=body, backColor=colors.HexColor("#fff4e5"), borderColor=colors.HexColor("#e08a00"),
         borderWidth=1, borderPadding=8, leading=14,
@@ -188,7 +193,7 @@ def build_pdf_report(
     story += [table, Spacer(1, 0.4 * cm)]
 
     story.append(Paragraph("Imágenes", h2))
-    images = Table([[to_image(original, 8.2), to_image(heatmap, 8.2)],
+    images = Table([[to_image(original, 7.4), to_image(heatmap, 7.4)],
                     [Paragraph("Radiografía cargada", small), Paragraph("Mapa de calor Grad-CAM", small)]],
                    colWidths=[8.5 * cm, 8.5 * cm])
     images.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER")]))
@@ -202,9 +207,19 @@ def build_pdf_report(
     prob_rows = [["Clase", "Probabilidad"]] + [[k, f"{v:.1f}%"] for k, v in probabilities.items()]
     prob_table = Table(prob_rows, colWidths=[9 * cm, 4 * cm])
     prob_table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cccccc")),
-                                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0b5563")),
+                                    ("BACKGROUND", (0, 0), (-1, 0), primary),
                                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white)]))
     story += [Spacer(1, 0.2 * cm), prob_table, Spacer(1, 0.5 * cm)]
+    if comment:
+        block: list = [Paragraph("Comentario médico de apoyo", h2)]
+        block.append(Paragraph(f"<b>{esc(comment['headline'])}</b>", body))
+        block.append(Paragraph(esc(comment["interpretation"]), body))
+        for alert in comment.get("alerts", []):
+            block.append(Paragraph(f"<b>Atención:</b> {esc(alert)}", body))
+        block.append(Paragraph("<b>Consideraciones para el médico tratante:</b>", body))
+        block.extend(Paragraph(f"• {esc(item)}", body) for item in comment.get("recommendations", []))
+        block.append(Spacer(1, 0.4 * cm))
+        story.append(KeepTogether(block))
     story.append(Paragraph(f"<b>Aviso importante.</b> {esc(disclaimer)}", warn))
     story.append(Spacer(1, 0.3 * cm))
     story.append(Paragraph("El mapa de calor Grad-CAM resalta las zonas que más influyeron en la "
