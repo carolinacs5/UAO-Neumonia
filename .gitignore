@@ -134,3 +134,15 @@ historial.csv
 Reporte*.pdf
 Reporte*.jpg
 
+
+# --- Curso: pesos de modelos y datos nunca se versionan ---
+*.h5
+*.pt
+*.onnx
+Model/
+data/raw/
+.env
+*.log
+.venv/
+historial.csv
+Reporte*.pdf

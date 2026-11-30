@@ -63,7 +63,7 @@ def test_main_passes_no_heatmap_flag(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def fake_analyze(array, **kwargs):  # noqa: ANN001, ANN003
+    def fake_analyze(array, **kwargs):
         captured.update(kwargs)
         return Prediction("normal", 50.0, np.zeros((1, 1, 3)), True)
 
@@ -81,7 +81,7 @@ def test_main_saves_csv_in_output_dir(tmp_path: Path) -> None:
 def test_main_converts_domain_errors_to_exit_code(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def broken_read(path):  # noqa: ANN001
+    def broken_read(path):
         raise ImageReadError("imagen inválida")
 
     monkeypatch.setattr(cli, "read_image", broken_read)
@@ -94,7 +94,7 @@ def test_main_respects_demo_environment(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def fake_analyze(array, **kwargs):  # noqa: ANN001, ANN003
+    def fake_analyze(array, **kwargs):
         captured.update(kwargs)
         return Prediction("normal", 50.0, np.zeros((1, 1, 3)), True)
 

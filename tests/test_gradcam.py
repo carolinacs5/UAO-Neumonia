@@ -85,3 +85,16 @@ def test_compute_real_gradcam_requires_tensorflow(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setitem(sys.modules, "tensorflow", None)
     with pytest.raises(DependencyMissingError, match="tensorflow"):
         gradcam.compute_real_gradcam(object(), np.zeros((1, 2, 2, 1)))
+
+
+def test_compute_real_gradcam_with_tiny_keras_model() -> None:
+    tf = pytest.importorskip("tensorflow")
+    inputs = tf.keras.Input((16, 16, 1))
+    x = tf.keras.layers.Conv2D(4, 3, activation="relu", name="conv10_thisone")(inputs)
+    x = tf.keras.layers.GlobalAveragePooling2D()(x)
+    outputs = tf.keras.layers.Dense(3, activation="softmax")(x)
+    model = tf.keras.Model(inputs, outputs)
+    batch = np.random.default_rng(0).random((1, 16, 16, 1)).astype("float32")
+    heatmap = gradcam.compute_real_gradcam(model, batch)
+    assert heatmap.shape == (14, 14)
+    assert 0.0 <= float(heatmap.min()) and float(heatmap.max()) <= 1.0

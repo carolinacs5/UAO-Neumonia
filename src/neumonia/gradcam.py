@@ -103,31 +103,25 @@ def overlay_heatmap(
 
 
 def compute_real_gradcam(model: object, batch: object, layer_name: str | None = None) -> np.ndarray:
-    """Grad-CAM real con TensorFlow; requiere grafo estático y la capa objetivo."""
+    """Grad-CAM real con ``tf.GradientTape`` (compatible con TF >= 2.16 / Keras 3)."""
     try:
         import tensorflow as tf
-        from tensorflow.keras import backend as K
     except ImportError as exc:
         from .errors import DependencyMissingError
 
         raise DependencyMissingError("tensorflow", "Grad-CAM real") from exc
-    tf.compat.v1.disable_eager_execution()
-    tf.compat.v1.experimental.output_all_intermediates(True)
     layer = layer_name or config.conv_layer_name()
-    outputs = getattr(model, "outputs", None)
-    inputs = getattr(model, "inputs", None)
-    if outputs is None or inputs is None:
-        raise PredictionError(
-            "El modelo no expone entradas/salidas simbólicas necesarias para Grad-CAM"
-        )
     try:
         target_layer = model.get_layer(layer)
-        argmax = int(np.argmax(model.predict(batch)[0]))
-        grads = K.gradients(outputs[0][:, argmax], target_layer.output)[0]
-        pooled = K.mean(grads, axis=(0, 1, 2))
-        iterate = K.function([inputs[0]], [pooled, target_layer.output[0]])
-        pooled_value, activations = iterate(batch)
-        return heatmap_from_arrays(activations, pooled_value)
+        grad_model = tf.keras.models.Model(model.inputs, [target_layer.output, model.output])
+        tensor = tf.convert_to_tensor(np.asarray(batch, dtype=np.float32))
+        with tf.GradientTape() as tape:
+            activations, predictions = grad_model(tensor, training=False)
+            argmax = int(tf.argmax(predictions[0]))
+            score = predictions[:, argmax]
+        grads = tape.gradient(score, activations)
+        pooled = tf.reduce_mean(grads, axis=(0, 1, 2)).numpy()
+        return heatmap_from_arrays(activations[0].numpy(), pooled)
     except PredictionError:
         raise
     except Exception as exc:

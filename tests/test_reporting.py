@@ -78,7 +78,7 @@ def test_generate_pdf_report_reports_write_errors(
 ) -> None:
     fake = types.SimpleNamespace(convert=lambda payload: b"%PDF")
 
-    def broken_convert(payload):  # noqa: ANN001
+    def broken_convert(payload):
         raise ValueError("fallo al convertir")
 
     fake.convert = broken_convert

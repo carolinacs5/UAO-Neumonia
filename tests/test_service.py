@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from neumonia import service
 from neumonia.errors import ModelUnavailableError
 from neumonia.service import Prediction, analyze, format_prediction
 
@@ -56,7 +55,10 @@ def test_analyze_respects_demo_environment(
     assert analyze(sample_bgr).demo is True
 
 
-def test_analyze_propagates_missing_model(sample_bgr: np.ndarray) -> None:
+def test_analyze_propagates_missing_model(
+    sample_bgr: np.ndarray, monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    monkeypatch.setenv("NEUMONIA_MODEL_PATH", str(tmp_path / "no_existe.h5"))
     with pytest.raises(ModelUnavailableError):
         analyze(sample_bgr, demo=False)
 

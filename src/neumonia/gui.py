@@ -108,6 +108,7 @@ class App:
         """Solicita una imagen y la muestra en la interfaz."""
         from tkinter import END, filedialog
         from tkinter.messagebox import showerror
+
         from PIL import ImageTk
 
         filepath = filedialog.askopenfilename(title="Seleccione imagen", filetypes=file_dialog_spec())
@@ -127,6 +128,7 @@ class App:
         """Ejecuta el análisis sobre la imagen cargada."""
         from tkinter import END
         from tkinter.messagebox import showerror, showinfo
+
         from PIL import ImageTk
 
         if self.array is None:
@@ -188,7 +190,7 @@ class App:
 
     def delete(self) -> None:
         """Limpia campos e imágenes de la interfaz."""
-        from tkinter.messagebox import askokcancel, WARNING
+        from tkinter.messagebox import WARNING, askokcancel
 
         if not askokcancel(title="Confirmación", message="Se borrarán todos los datos.", icon=WARNING):
             return

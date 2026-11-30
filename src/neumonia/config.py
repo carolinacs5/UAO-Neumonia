@@ -18,7 +18,8 @@ DEFAULT_IMAGE_SIZE = 512
 DEFAULT_CLAHE_CLIP_LIMIT = 2.0
 DEFAULT_CLAHE_TILE_GRID = (4, 4)
 DEFAULT_HEATMAP_TRANSPARENCY = 0.8
-DEFAULT_MODEL_FILENAME = "WilhemNet86.h5"
+DEFAULT_MODEL_DIR = "Model"
+DEFAULT_MODEL_FILENAME = "conv_MLP_84.h5"
 DEFAULT_CSV_FILENAME = "historial.csv"
 DEFAULT_CONV_LAYER = "conv10_thisone"
 
@@ -113,7 +114,7 @@ def output_dir() -> Path:
 def model_path() -> Path:
     """Ruta del modelo entrenado; por defecto junto al directorio de trabajo."""
     configured = get_env("MODEL_PATH")
-    return Path(configured).expanduser() if configured else Path.cwd() / DEFAULT_MODEL_FILENAME
+    return Path(configured).expanduser() if configured else Path.cwd() / DEFAULT_MODEL_DIR / DEFAULT_MODEL_FILENAME
 
 
 def csv_path() -> Path:

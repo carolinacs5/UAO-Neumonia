@@ -15,7 +15,7 @@ class FakeText:
     def __init__(self) -> None:
         self.calls: list[tuple[object, object]] = []
 
-    def delete(self, start, end) -> None:  # noqa: ANN001
+    def delete(self, start, end) -> None:
         self.calls.append((start, end))
 
 
@@ -39,7 +39,7 @@ def test_clear_text_uses_valid_text_index() -> None:
 
 
 def test_csv_location_uses_configured_directory(
-    monkeypatch, tmp_path: Path  # noqa: ANN001
+    monkeypatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("NEUMONIA_OUTPUT_DIR", str(tmp_path))
     assert gui.csv_location() == tmp_path / "historial.csv"

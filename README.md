@@ -5,53 +5,45 @@ clasificación en tres clases —**bacteriana**, **normal**, **viral**— y mapa
 calor Grad-CAM. Proyecto original: https://github.com/dalquinones/UAO-Neumonia
 (commit auditado `4149f28`). Informe completo en [`AUDIT.md`](AUDIT.md).
 
-> **Aviso clínico:** sin el binario `WilhemNet86.h5` y los pesos entrenados,
+> **Aviso clínico:** sin el binario `Model/conv_MLP_84.h5`,
 > la herramienta solo funciona en **modo demostración**. Toda salida demo está
 > marcada con `[MODO DEMOSTRACIÓN - NO VÁLIDO PARA DIAGNÓSTICO CLÍNICO]`.
 > No usar resultados demo para decisiones médicas.
 
 ## Requisitos
 
-- Python 3.10+ (probado con 3.14.4).
-- Para CLI, pruebas y preprocesamiento: `numpy`, `Pillow`, `pytest`.
-- Para inferencia real y GUI: `tensorflow`, `opencv-python`, `pydicom`,
-  `tkinter`, `img2pdf`, `tkcap`, `pyautogui` (`make install-full`) y el modelo
-  `WilhemNet86.h5`, que **no está incluido** en el repositorio.
+- [uv](https://docs.astral.sh/uv/) (gestiona Python 3.13 y las dependencias), Git y Make.
+- El modelo entrenado `Model/conv_MLP_84.h5` (112 MB): se descarga del aula virtual
+  o se solicita; **nunca se commitea** (`*.h5` está en `.gitignore`).
+- Regla del curso: sin `pip` ni `requirements.txt`; todo en `pyproject.toml` + `uv.lock`.
 
-## Instalación
+## Instalación y ejecución
 
 ```bash
-git clone https://github.com/dalquinones/UAO-Neumonia
+git clone https://github.com/carolinacs5/UAO-Neumonia
 cd UAO-Neumonia
-make install          # dependencias ligeras: numpy, Pillow, pytest, pytest-cov
-make install-full     # opcional: GUI + inferencia real
+make install        # uv sync (crea .venv desde uv.lock)
+mkdir Model         # y copie aquí conv_MLP_84.h5
+make run            # Streamlit en http://localhost:8501
 ```
 
-## Ejecución
+Sin el `.h5` la app abre en **modo demostración** (resultado no clínico, con aviso).
+Verificación del modelo: `git ls-files | grep h5` debe devolver vacío.
 
-```bash
-make run                                   # smoke test headless en modo demo
-python detector_neumonia.py --smoke        # equivalente
-python detector_neumonia.py -i imagen.jpg --demo
-python detector_neumonia.py -i imagen.dcm --demo --save-csv --output-dir ./salida
-NEUMONIA_DEMO=true python detector_neumonia.py -i imagen.png --json
-python detector_neumonia.py                # GUI si hay DISPLAY; si no, smoke test
-```
+## Interfaz web
 
-Opciones principales: `--image/-i`, `--id`, `--demo`, `--smoke`, `--json`,
-`--no-heatmap`, `--save-csv`, `--output-dir`.
+Cargue una radiografía `.dcm`, `.jpg`, `.jpeg` o `.png`; la app muestra la imagen,
+el Grad-CAM, la clase (bacteriana / normal / viral) y la probabilidad. La vista
+(`src/neumonia/web.py`) solo delega en `neumonia.service.analyze` (patrón MVC).
 
 ## Pruebas y calidad
 
 ```bash
-make test       # pytest -q (120 casos unitarios)
-make coverage   # cobertura con reporte de líneas faltantes
-make lint       # compilación y chequeo de 'except: pass'
-make audit      # imprime AUDIT.md
-make clean      # limpia cachés y reportes generados
+make test       # pytest
+make check      # ruff + pytest
+make coverage   # cobertura
+make smoke      # CLI headless en modo demo
 ```
-
-Las pruebas son unitarias: no requieren red, GPU, modelo binario ni GUI.
 
 ## Configuración
 
@@ -60,7 +52,7 @@ Variables de entorno (prefijo `NEUMONIA_`):
 | Variable | Propósito | Valor por defecto |
 | --- | --- | --- |
 | `NEUMONIA_DEMO` | Fuerza modo demostración | `false` |
-| `NEUMONIA_MODEL_PATH` | Ruta del modelo `.h5` | `./WilhemNet86.h5` |
+| `NEUMONIA_MODEL_PATH` | Ruta del modelo `.h5` | `./Model/conv_MLP_84.h5` |
 | `NEUMONIA_IMAGE_SIZE` | Lado de la imagen de entrada | `512` |
 | `NEUMONIA_CLAHE_CLIP_LIMIT` | Contraste CLAHE | `2.0` |
 | `NEUMONIA_HEATMAP_TRANSPARENCY` | Peso del heatmap (0–1) | `0.8` |

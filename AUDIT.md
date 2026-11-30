@@ -6,11 +6,11 @@
 | Commit auditado | `4149f28` |
 | Fecha | 2026-11-21 |
 | Estándar | Jan Project Standard (JPS) |
-| Entorno | WSL/Linux, Python 3.14.4, pytest 9.2.0, pytest-cov 7.1.0, numpy 2.5.5, Pillow 13.0.0, GNU Make 4.4.1 (descargado localmente; no venía instalado). Sin TensorFlow, OpenCV, pydicom ni modelo `WilhemNet86.h5`. `DISPLAY=:0` presente; la verificación es headless. |
+| Entorno | WSL/Linux, Python 3.14.4, pytest 9.2.0, pytest-cov 7.1.0, numpy 2.5.5, Pillow 13.0.0, GNU Make 4.4.1 (descargado localmente; no venía instalado). Sin TensorFlow, OpenCV, pydicom ni modelo `Model/conv_MLP_84.h5`. `DISPLAY=:0` presente; la verificación es headless. |
 
 ## 1. Resumen ejecutivo
 
-El repositorio original no era importable: `detector_neumonia.py` referenciaba `tf`, `K` y `dicom` sin importarlos y dependía de un binario `WilhemNet86.h5` ausente. Toda la lógica (GUI, E/S, preprocesamiento, inferencia, Grad-CAM y reportes) estaba en un único archivo con imports globales de dependencias pesadas, sin Makefile ni pruebas. Se aplicó la refactorización JPS: 11 módulos con imports diferidos, configuración centralizada, errores de dominio, CLI headless con modo demostración **marcado explícitamente como no clínico**, Makefile con los ocho objetivos exigidos y una suite de **130 pruebas unitarias** (120 solicitadas + 10 adicionales). La verificación terminó con `130 passed`, smoke test correcto y cobertura total del 73.83 % (20.41 % en GUI por no ejecutar Tkinter). El único hallazgo no totalmente cerrado es JPS-002: el modelo entrenado sigue sin estar disponible, por lo que la inferencia real queda MITIGADA mediante el modo demo.
+El repositorio original no era importable: `detector_neumonia.py` referenciaba `tf`, `K` y `dicom` sin importarlos y dependía de un binario `Model/conv_MLP_84.h5` ausente. Toda la lógica (GUI, E/S, preprocesamiento, inferencia, Grad-CAM y reportes) estaba en un único archivo con imports globales de dependencias pesadas, sin Makefile ni pruebas. Se aplicó la refactorización JPS: 11 módulos con imports diferidos, configuración centralizada, errores de dominio, CLI headless con modo demostración **marcado explícitamente como no clínico**, Makefile con los ocho objetivos exigidos y una suite de **130 pruebas unitarias** (120 solicitadas + 10 adicionales). La verificación terminó con `130 passed`, smoke test correcto y cobertura total del 73.83 % (20.41 % en GUI por no ejecutar Tkinter). El único hallazgo no totalmente cerrado es JPS-002: el modelo entrenado sigue sin estar disponible, por lo que la inferencia real queda MITIGADA mediante el modo demo.
 ## 2. Alcance
 
 - Archivos revisados: `README.md`, `requirements.txt`, `Dockerfile`, `.gitignore`, `detector_neumonia.py` (251 líneas originales).
@@ -22,7 +22,7 @@ El repositorio original no era importable: `detector_neumonia.py` referenciaba `
 | ID | Severidad | Título | Evidencia | Impacto | Recomendación | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
 | JPS-001 | P0 | Nombres no definidos en imports | `detector_neumonia.py:16-17,28-30,71` (`tf`, `K`, `dicom`) | `NameError` al importar o predecir | Imports diferidos y manejo de `ImportError` en `model.py`, `gradcam.py`, `image_io.py` | RESUELTO |
-| JPS-002 | P0 | Modelo entrenado ausente | `README.md:76` nombra `WilhemNet86.h5`; no está en el repo | Sin inferencia real desde un clone limpio | Modo demo etiquetado + `ModelUnavailableError` accionable | MITIGADO |
+| JPS-002 | P0 | Modelo entrenado ausente | `README.md:76` nombra `Model/conv_MLP_84.h5`; no está en el repo | Sin inferencia real desde un clone limpio | Modo demo etiquetado + `ModelUnavailableError` accionable | MITIGADO |
 | JPS-003 | P0 | Imports pesados y GUI en carga de módulo | `detector_neumonia.py:4-18` | Módulo no importable en headless/CI | GUI, PDF, DICOM y TF detrás de imports dentro de funciones | RESUELTO |
 | JPS-004 | P1 | Arquitectura monopartida | Un archivo de 251 líneas; `README.md:55-81` describe módulos inexistentes | Baja mantenibilidad | 11 módulos en `src/neumonia/` con una responsabilidad cada uno | RESUELTO |
 | JPS-005 | P2 | Sin automatización ni pruebas | Sin `Makefile`, `tests/` ni `requirements-dev.txt` | Sin verificación repetible | Makefile JPS + 130 pruebas pytest + `pyproject.toml` | RESUELTO |
@@ -96,7 +96,7 @@ El smoke test no necesita `--image`, modelo, GPU ni servidor gráfico. `__init__
 
 ## 7. Limitaciones y recomendaciones futuras
 
-- **JPS-002 queda MITIGADO:** el binario `WilhemNet86.h5` no está publicado; no se puede validar precisión clínica. La ruta real está implementada pero requiere modelo + `make install-full`.
+- **JPS-002 queda MITIGADO:** el binario `Model/conv_MLP_84.h5` no está publicado; no se puede validar precisión clínica. La ruta real está implementada pero requiere modelo + `make install-full`.
 - TensorFlow, OpenCV, pydicom, tkcap, img2pdf y pyautogui no están instalados en el entorno de auditoría; esas rutas se prueban con dobles (`FakeModel`, `fake_cv2`, `img2pdf` falso).
 - La GUI no se ejecutó: sus ayudantes puros sí están cubiertos (8 pruebas), pero los widgets Tkinter requieren servidor gráfico y dependencias completas.
 - `make` no venía instalado; se descargó GNU Make 4.4.1 en `/tmp/opencode/make-tool` para ejecutar la verificación sin permisos de root. En un entorno normal basta con tener `make` en el `PATH`.

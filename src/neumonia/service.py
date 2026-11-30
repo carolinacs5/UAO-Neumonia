@@ -12,7 +12,7 @@ import numpy as np
 
 from . import config
 from .gradcam import generate_heatmap
-from .model import load_model, predict_probabilities, classify_probabilities
+from .model import classify_probabilities, load_model, predict_probabilities
 from .preprocessing import preprocess
 
 _DEMO_BANNER = "[MODO DEMOSTRACIÓN - NO VÁLIDO PARA DIAGNÓSTICO CLÍNICO]"

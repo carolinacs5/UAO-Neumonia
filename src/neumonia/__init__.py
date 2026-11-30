@@ -9,4 +9,4 @@ from .errors import NeumoniaError
 from .service import Prediction, analyze, format_prediction
 
 __version__ = "2.0.0-jps"
-__all__ = ["Prediction", "NeumoniaError", "analyze", "format_prediction", "__version__"]
+__all__ = ["NeumoniaError", "Prediction", "__version__", "analyze", "format_prediction"]
