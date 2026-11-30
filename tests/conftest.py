@@ -75,15 +75,15 @@ def fake_cv2(monkeypatch: pytest.MonkeyPatch) -> types.SimpleNamespace:
     module.INTER_AREA = 3
     module.COLORMAP_JET = 2
 
-    def resize(source, size, interpolation=None):  # noqa: ANN001, ARG001
+    def resize(source, size, interpolation=None):
         return np.zeros((size[1], size[0]) + source.shape[2:], dtype=source.dtype)
 
-    def create_clahe(clipLimit, tileGridSize):  # noqa: ANN001, ARG001
+    def create_clahe(clipLimit, tileGridSize):
         return types.SimpleNamespace(
             apply=lambda values: np.clip(values.astype(np.int16) + 10, 0, 255).astype(np.uint8)
         )
 
-    def apply_color_map(values, colormap):  # noqa: ANN001, ARG001
+    def apply_color_map(values, colormap):
         return np.stack((values, values, values), axis=-1)
 
     module.resize = resize

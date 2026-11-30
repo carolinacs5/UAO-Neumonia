@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 from .errors import DependencyMissingError, ImageReadError, UnsupportedFormatError
-from .preprocessing import normalize_to_uint8
+from .preprocess_img import normalize_to_uint8
 
 _DICOM_EXTENSIONS = (".dcm", ".dicom")
 _RASTER_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff")

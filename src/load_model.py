@@ -68,7 +68,7 @@ def load_model(
         raise DependencyMissingError(
             "tensorflow", "carga del modelo entrenado"
         ) from exc
-    return keras_load_model(str(model_file))
+    return keras_load_model(str(model_file), compile=False)
 
 
 def predict_probabilities(model: object, batch: object) -> np.ndarray:
