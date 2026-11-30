@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from neumonia import model
-from neumonia.errors import DependencyMissingError, ModelUnavailableError, PredictionError
+from src import load_model as model
+from src.errors import DependencyMissingError, ModelUnavailableError, PredictionError
 
 
 def test_demo_model_returns_three_probabilities() -> None:

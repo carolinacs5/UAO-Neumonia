@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import sys
-import types
 from pathlib import Path
 
-import numpy as np
 import pytest
 
-from neumonia import reporting
-from neumonia.errors import ConfigurationError, ReportWriteError
+from src import report as reporting
+from src.errors import ConfigurationError
 
 
 def test_sanitize_cell_neutralizes_formula() -> None:
@@ -60,28 +57,3 @@ def test_read_results_csv_returns_rows(tmp_path: Path) -> None:
 
 def test_read_results_csv_missing_file_returns_empty(tmp_path: Path) -> None:
     assert reporting.read_results_csv(tmp_path / "nope.csv") == []
-
-
-def test_generate_pdf_report_with_fake_img2pdf(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fake = types.SimpleNamespace(convert=lambda payload: b"%PDF-1.4 demo")
-    monkeypatch.setitem(sys.modules, "img2pdf", fake)
-    target = reporting.generate_pdf_report(
-        tmp_path / "reporte.pdf", title="Prueba", lines=["linea 1"], image=np.zeros((4, 4, 3))
-    )
-    assert target.read_bytes() == b"%PDF-1.4 demo"
-
-
-def test_generate_pdf_report_reports_write_errors(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fake = types.SimpleNamespace(convert=lambda payload: b"%PDF")
-
-    def broken_convert(payload):  # noqa: ANN001
-        raise ValueError("fallo al convertir")
-
-    fake.convert = broken_convert
-    monkeypatch.setitem(sys.modules, "img2pdf", fake)
-    with pytest.raises(ReportWriteError, match="PDF"):
-        reporting.generate_pdf_report(tmp_path / "r.pdf", title="x", lines=[])

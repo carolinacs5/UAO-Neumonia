@@ -1,0 +1,10 @@
+# Tema base de Streamlit (los colores finos de la interfaz se definen en src/config.py → PALETTE).
+[theme]
+base = "light"
+primaryColor = "#6C2BD9"
+backgroundColor = "#F6F3FF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1E1B33"
+
+[browser]
+gatherUsageStats = false

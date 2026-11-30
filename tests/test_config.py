@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from neumonia import config
-from neumonia.errors import ConfigurationError
+from src import config
+from src.errors import ConfigurationError
 
 
 def test_env_name_adds_prefix() -> None:

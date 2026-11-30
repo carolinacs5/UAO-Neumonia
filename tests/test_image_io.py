@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from neumonia import image_io
-from neumonia.errors import DependencyMissingError, ImageReadError, UnsupportedFormatError
+from src import read_img as image_io
+from src.errors import DependencyMissingError, ImageReadError, UnsupportedFormatError
 
 
 def test_supported_extensions_include_required_formats() -> None:

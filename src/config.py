@@ -14,11 +14,42 @@ from .errors import ConfigurationError
 ENV_PREFIX = "NEUMONIA_"
 
 CLASS_LABELS: tuple[str, ...] = ("bacteriana", "normal", "viral")
+# Paleta y tipografías de la interfaz y del informe: cambie los colores aquí.
+PALETTE: dict[str, str] = {
+    "primary": "#6C2BD9",
+    "primary_dark": "#4B1D9A",
+    "accent": "#00B8D9",
+    "background": "#F6F3FF",
+    "text": "#1E1B33",
+    "normal": "#00A86B",
+    "normal_bg": "#E3FBF1",
+    "bacteriana": "#E5173F",
+    "bacteriana_bg": "#FFE8EC",
+    "viral": "#F57C00",
+    "viral_bg": "#FFF0DC",
+    "warning": "#E08A00",
+    "warning_bg": "#FFF4E5",
+}
+FONTS: dict[str, str] = {"heading": "Poppins", "body": "Nunito Sans"}
+DEFAULT_PATIENTS_FILENAME = "pacientes.csv"
+
+DISPLAY_LABELS: dict[str, str] = {
+    "bacteriana": "Neumonía bacteriana",
+    "normal": "Sin hallazgos de neumonía (normal)",
+    "viral": "Neumonía viral",
+}
+AI_DISCLAIMER = (
+    "Este resultado fue generado mediante inteligencia artificial y es solo una "
+    "herramienta de apoyo. No constituye un diagnóstico médico. La determinación "
+    "diagnóstica y la conducta clínica deben ser realizadas por un profesional de la salud."
+)
+LOW_CONFIDENCE_THRESHOLD = 60.0
 DEFAULT_IMAGE_SIZE = 512
 DEFAULT_CLAHE_CLIP_LIMIT = 2.0
 DEFAULT_CLAHE_TILE_GRID = (4, 4)
-DEFAULT_HEATMAP_TRANSPARENCY = 0.8
-DEFAULT_MODEL_FILENAME = "WilhemNet86.h5"
+DEFAULT_HEATMAP_TRANSPARENCY = 0.6
+DEFAULT_MODEL_DIR = "Model"
+DEFAULT_MODEL_FILENAME = "conv_MLP_84.h5"
 DEFAULT_CSV_FILENAME = "historial.csv"
 DEFAULT_CONV_LAYER = "conv10_thisone"
 
@@ -113,7 +144,13 @@ def output_dir() -> Path:
 def model_path() -> Path:
     """Ruta del modelo entrenado; por defecto junto al directorio de trabajo."""
     configured = get_env("MODEL_PATH")
-    return Path(configured).expanduser() if configured else Path.cwd() / DEFAULT_MODEL_FILENAME
+    return Path(configured).expanduser() if configured else Path.cwd() / DEFAULT_MODEL_DIR / DEFAULT_MODEL_FILENAME
+
+
+def patients_path() -> Path:
+    """Ruta de la base de pacientes (CSV); por defecto ``data/pacientes.csv``."""
+    configured = get_env("PATIENTS_PATH")
+    return Path(configured).expanduser() if configured else Path.cwd() / "data" / DEFAULT_PATIENTS_FILENAME
 
 
 def csv_path() -> Path:
@@ -130,6 +167,11 @@ def conv_layer_name() -> str:
 def is_demo_mode() -> bool:
     """Indica si el entorno fuerza el modo demostración (nunca clínico)."""
     return get_bool_env("DEMO", False)
+
+
+def display_label(label: str) -> str:
+    """Nombre legible de una clase para la interfaz y el informe."""
+    return DISPLAY_LABELS.get(str(label), str(label))
 
 
 def label_for_index(index: int) -> str:

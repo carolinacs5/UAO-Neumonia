@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from neumonia import errors
+from src import errors
 
 
 def test_base_error_message() -> None:

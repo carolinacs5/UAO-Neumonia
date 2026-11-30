@@ -10,7 +10,7 @@ import numpy as np
 
 from . import config
 from .errors import InvalidImageError, PredictionError
-from .preprocessing import as_array, normalize_to_uint8, resize_nearest
+from .preprocess_img import as_array, normalize_to_uint8
 
 
 def heatmap_from_arrays(conv_output: object, pooled_grads: object) -> np.ndarray:
@@ -76,6 +76,19 @@ def colorize_heatmap(heatmap: object, *, use_cv2: bool = True) -> np.ndarray:
     return _jet_colors(clipped)
 
 
+def _resize_bilinear(heatmap: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Reescala un mapa 2D a ``(alto, ancho)`` con interpolación bilineal suave."""
+    from PIL import Image
+
+    values = np.asarray(heatmap, dtype=np.float32)
+    if values.ndim != 2:
+        raise InvalidImageError("El mapa de calor debe ser 2D")
+    if values.shape == (height, width):
+        return values
+    resized = Image.fromarray(values, mode="F").resize((width, height), Image.BILINEAR)
+    return np.asarray(resized, dtype=np.float32)
+
+
 def overlay_heatmap(
     image: object,
     heatmap: object,
@@ -83,7 +96,11 @@ def overlay_heatmap(
     transparency: float | None = None,
     use_cv2: bool = False,
 ) -> np.ndarray:
-    """Superpone el mapa de calor y devuelve una imagen RGB ``uint8``."""
+    """Superpone el mapa de calor y devuelve una imagen RGB ``uint8``.
+
+    La opacidad depende de la activación: las zonas que más influyeron se ven
+    con color intenso y el resto deja ver la radiografía original.
+    """
     source = normalize_to_uint8(image)
     if source.ndim not in (2, 3):
         raise InvalidImageError("La imagen base debe ser 2D o 3D")
@@ -96,38 +113,35 @@ def overlay_heatmap(
     alpha = config.heatmap_transparency() if transparency is None else transparency
     if not 0.0 <= alpha <= 1.0:
         raise InvalidImageError("La transparencia debe estar entre 0 y 1")
-    resized = resize_nearest(heatmap, (source.shape[1], source.shape[0]))
-    colors = colorize_heatmap(resized, use_cv2=use_cv2).astype(np.float32)
-    blended = colors * alpha + source.astype(np.float32) * (1.0 - alpha)
+    smooth = np.clip(_resize_bilinear(as_array(heatmap, "heatmap"), source.shape[1], source.shape[0]), 0.0, 1.0)
+    colors_rgb = colorize_heatmap(smooth, use_cv2=use_cv2)[:, :, ::-1].astype(np.float32)
+    weight = (smooth * alpha)[:, :, None]
+    blended = colors_rgb * weight + source.astype(np.float32) * (1.0 - weight)
     return np.uint8(np.clip(blended, 0, 255))
 
 
 def compute_real_gradcam(model: object, batch: object, layer_name: str | None = None) -> np.ndarray:
-    """Grad-CAM real con TensorFlow; requiere grafo estático y la capa objetivo."""
+    """Grad-CAM real con ``tf.GradientTape`` (compatible con TF >= 2.16 / Keras 3)."""
     try:
         import tensorflow as tf
-        from tensorflow.keras import backend as K
     except ImportError as exc:
         from .errors import DependencyMissingError
 
         raise DependencyMissingError("tensorflow", "Grad-CAM real") from exc
-    tf.compat.v1.disable_eager_execution()
-    tf.compat.v1.experimental.output_all_intermediates(True)
     layer = layer_name or config.conv_layer_name()
-    outputs = getattr(model, "outputs", None)
-    inputs = getattr(model, "inputs", None)
-    if outputs is None or inputs is None:
-        raise PredictionError(
-            "El modelo no expone entradas/salidas simbólicas necesarias para Grad-CAM"
-        )
     try:
         target_layer = model.get_layer(layer)
-        argmax = int(np.argmax(model.predict(batch)[0]))
-        grads = K.gradients(outputs[0][:, argmax], target_layer.output)[0]
-        pooled = K.mean(grads, axis=(0, 1, 2))
-        iterate = K.function([inputs[0]], [pooled, target_layer.output[0]])
-        pooled_value, activations = iterate(batch)
-        return heatmap_from_arrays(activations, pooled_value)
+        grad_model = tf.keras.models.Model(model.inputs, [target_layer.output, model.outputs[0]])
+        tensor = tf.convert_to_tensor(np.asarray(batch, dtype=np.float32))
+        with tf.GradientTape() as tape:
+            activations, predictions = grad_model(tensor, training=False)
+            if isinstance(predictions, (list, tuple)):
+                predictions = predictions[0]
+            argmax = int(tf.argmax(predictions[0]))
+            score = predictions[:, argmax]
+        grads = tape.gradient(score, activations)
+        pooled = tf.reduce_mean(grads, axis=(0, 1, 2)).numpy()
+        return heatmap_from_arrays(activations[0].numpy(), pooled)
     except PredictionError:
         raise
     except Exception as exc:
@@ -145,7 +159,7 @@ def generate_heatmap(
     if model is not None and getattr(model, "is_demo", False):
         return overlay_heatmap(array, demo_heatmap(array), use_cv2=use_cv2)
     if batch is None:
-        from .preprocessing import preprocess
+        from .preprocess_img import preprocess
 
         batch = preprocess(array, use_cv2=use_cv2)
     heatmap = compute_real_gradcam(model, batch)

@@ -7,8 +7,8 @@ import sys
 import numpy as np
 import pytest
 
-from neumonia import preprocessing as pp
-from neumonia.errors import InvalidImageError
+from src import preprocess_img as pp
+from src.errors import InvalidImageError
 
 
 def test_as_array_converts_lists() -> None:
