@@ -113,10 +113,12 @@ def compute_real_gradcam(model: object, batch: object, layer_name: str | None = 
     layer = layer_name or config.conv_layer_name()
     try:
         target_layer = model.get_layer(layer)
-        grad_model = tf.keras.models.Model(model.inputs, [target_layer.output, model.output])
+        grad_model = tf.keras.models.Model(model.inputs, [target_layer.output, model.outputs[0]])
         tensor = tf.convert_to_tensor(np.asarray(batch, dtype=np.float32))
         with tf.GradientTape() as tape:
             activations, predictions = grad_model(tensor, training=False)
+            if isinstance(predictions, (list, tuple)):
+                predictions = predictions[0]
             argmax = int(tf.argmax(predictions[0]))
             score = predictions[:, argmax]
         grads = tape.gradient(score, activations)
